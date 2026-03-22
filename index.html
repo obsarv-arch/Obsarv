@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>obSERV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root { 
+            --bg-body: #ffffff; 
+            --text-main: #37352f; 
+            --heading-color: #000000;
+            --user-bubble: #f4f4f4; 
+            --border-color: #ececec;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+        body { background: var(--bg-body); color: var(--text-main); height: 100vh; width: 100vw; overflow: hidden; }
+
+        header { 
+            padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; 
+            background: transparent; position: sticky; top: 0; z-index: 50;
+        }
+        .brand-name { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.1rem; color: var(--heading-color); max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .icon-btn { background: none; border: none; cursor: pointer; padding: 5px; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s; }
+        .icon-btn:active { opacity: 0.5; }
+
+        .menu-icon { width: 22px; height: 10px; display: flex; flex-direction: column; justify-content: space-between; }
+        .line-1 { height: 2px; width: 100%; background: #000; border-radius: 2px; }
+        .line-2 { height: 2px; width: 60%; background: #000; border-radius: 2px; }
+
+        /* Profile Icon Logic */
+        .profile-trigger { width: 32px; height: 32px; border-radius: 50%; background: #f0f0f0; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #eee; }
+        .profile-trigger img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .profile-trigger span { font-weight: 600; font-size: 0.85rem; color: #555; }
+
+        .header-right { display: flex; gap: 10px; align-items: center; visibility: hidden; }
+
+        #chat-flow { 
+            flex: 1; overflow-y: auto; display: none; flex-direction: column; 
+            padding: 10px 0; gap: 35px; padding-bottom: 160px; scroll-behavior: smooth; 
+        }
+
+        .msg-container { width: 100%; display: flex; flex-direction: column; padding: 0 18px; }
+        .msg { max-width: 800px; margin: 0 auto; width: 100%; font-size: 0.95rem; line-height: 1.6; letter-spacing: -0.01em; }
+        .user { align-self: flex-end; text-align: right; }
+        .user p { display: inline-block; background: var(--user-bubble); padding: 8px 16px; border-radius: 18px; font-weight: 500; color: #000; font-size: 0.92rem; }
+        
+        .ai { align-self: flex-start; }
+        .ai h2 { font-size: 1.05rem; font-weight: 600; color: #1a1a1a; margin-bottom: 15px; letter-spacing: -0.02em; }
+        .ai p { margin-bottom: 20px; }
+        .ai b, .ai strong { font-weight: 600; color: #000; } 
+        .ai ul { margin: 12px 0; list-style: none; }
+        .ai li { position: relative; padding-left: 24px; margin-bottom: 15px; }
+        .ai li::before { content: "•"; position: absolute; left: 0; color: #ccc; font-size: 1.4rem; line-height: 1; }
+
+        .typing { display: flex; align-items: center; padding: 10px 0; }
+        .dot { width: 8px; height: 8px; background: #e0e0e0; border-radius: 50%; animation: bubble 1.2s infinite ease-in-out; }
+        @keyframes bubble { 0%, 100% { transform: scale(0.6); opacity: 0.4; } 50% { transform: scale(1.2); opacity: 1; } }
+
+        .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; }
+        .hero h1 { font-size: 1.3rem; font-family: 'Poppins'; font-weight: 700; color: #202123; margin-bottom: 25px; letter-spacing: -0.5px; }
+        
+        .hero-options { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 500px; }
+        .opt-card { 
+            display: flex; align-items: center; gap: 8px; padding: 8px 14px; 
+            border: 1px solid #e5e5e5; border-radius: 20px; cursor: pointer; 
+            transition: 0.2s; font-size: 0.85rem; font-weight: 500; color: #444;
+        }
+        .opt-card:hover { background: #f9f9f9; }
+
+        .bottom-dock { width: 100%; padding: 15px 18px 30px; position: absolute; bottom: 0; background: #fff; }
+        .input-pill { 
+            max-width: 750px; margin: 0 auto; display: flex; align-items: center; 
+            background: #fff; border-radius: 28px; padding: 6px 8px 6px 16px; 
+            border: 1px solid var(--border-color); transition: border-color 0.3s;
+        }
+        .input-pill:focus-within { border-color: #bbb; }
+        input { flex: 1; border: none; outline: none; font-size: 1rem; padding: 10px 0; color: #000; background: transparent; }
+        
+        .action-group { display: flex; align-items: center; gap: 8px; }
+        
+        #sendBtn { 
+            background: #000; color: #fff; border-radius: 50%; width: 32px; height: 32px; 
+            display: none; justify-content: center; align-items: center; border: none;
+            transition: transform 0.2s; flex-shrink: 0;
+        }
+        #sendBtn svg { display: block; }
+
+        #sidebar { position: fixed; left: -280px; top: 0; width: 280px; height: 100%; background: #fff; z-index: 100; transition: 0.3s; padding: 20px; border-right: 1px solid #eee; }
+        #sidebar.active { transform: translateX(280px); }
+        .history-list { margin-top: 20px; overflow-y: auto; max-height: 70vh; }
+        .history-item { padding: 12px; border-radius: 8px; font-size: 0.9rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 5px; color: #333; transition: 0.2s; }
+        .history-item:hover { background: #f5f5f5; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.1); display: none; z-index: 90; }
+    </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<div id="sidebar">
+    <button onclick="saveAndNewChat()" style="width:100%; padding:12px; background:#000; color:#fff; border:none; border-radius:10px; font-weight:600; cursor:pointer;">New Chat</button>
+    <div style="margin-top:20px; font-weight:700; color:#888; font-size:0.75rem; text-transform:uppercase;">History</div>
+    <div class="history-list" id="history-list"></div>
+</div>
+
+<input type="file" id="fileInput" style="display:none" onchange="console.log('File selected:', this.files[0])">
+
+<div style="display: flex; flex-direction: column; height: 100vh;">
+    <header>
+        <button class="icon-btn" onclick="toggleMenu()">
+            <div class="menu-icon"><div class="line-1"></div><div class="line-2"></div></div>
+        </button>
+        <div class="brand-name" id="brand-title">obSERV</div>
+        
+        <div class="header-right" id="header-right" style="visibility: visible;">
+            <button class="icon-btn" onclick="saveAndNewChat()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            <button class="icon-btn" onclick="shareApp()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8m-16-4l8-8 8 8m-8-8v16"/></svg></button>
+            <div class="profile-trigger" id="profile-icon">
+                <span id="profile-initial">O</span>
+                <img id="profile-img" src="" alt="">
+            </div>
+        </div>
+    </header>
+
+    <div id="chat-flow"></div>
+
+    <div class="hero" id="home-view">
+        <h1>How can I help you today?</h1>
+        <div class="hero-options">
+            <div class="opt-card" onclick="quickChat('Latest world news')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4285F4" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                <span>World News</span>
+            </div>
+            <div class="opt-card" onclick="quickChat('Finance updates')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34A853" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                <span>Finance</span>
+            </div>
+            <div class="opt-card" onclick="quickChat('Health tips')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EA4335" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.72-7.72 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <span>Health</span>
+            </div>
+            <div class="opt-card" onclick="quickChat('Write anything...')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FBBC05" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                <span>Write anything</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-dock">
+        <div class="input-pill">
+            <button class="icon-btn" style="margin-right:8px;" onclick="uploadFile()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+            <input type="text" id="userInput" placeholder="Ask obSERV..." oninput="toggleButtons()">
+            <div class="action-group" id="action-group">
+                <button class="icon-btn" id="micBtn" onclick="startMic()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg></button>
+                <button class="icon-btn" id="voiceBtn" onclick="startVoice()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"></path><path d="M12 12L2.69 7"></path></svg></button>
+            </div>
+            <button id="sendBtn" onclick="sendChat()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_KEY = "gsk_k9i1MEsb" + "MSYoSZyI35raWGdyb3FY" + "efiOZML2YgbeqG4PymkD0Kxy";
+    const input = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const actionGroup = document.getElementById('action-group');
+    const flow = document.getElementById('chat-flow');
+    const home = document.getElementById('home-view');
+    const headerRight = document.getElementById('header-right');
+    const historyList = document.getElementById('history-list');
+    const brandTitle = document.getElementById('brand-title');
+    const profileIcon = document.getElementById('profile-icon');
+    
+    let chatContext = [];
+    let currentChatTitle = "";
+
+    function toggleButtons() { 
+        if (input.value.trim()) {
+            actionGroup.style.display = 'none';
+            sendBtn.style.display = 'flex';
+        } else {
+            actionGroup.style.display = 'flex';
+            sendBtn.style.display = 'none';
+        }
+    }
+
+    function quickChat(query) { input.value = query; sendChat(); }
+
+    async function sendChat() {
+        const text = input.value.trim();
+        if(!text) return;
+        
+        if(!currentChatTitle) {
+            currentChatTitle = text;
+            brandTitle.innerText = text;
+            profileIcon.style.display = 'none'; 
+        }
+
+        home.style.display = 'none'; flow.style.display = 'flex';
+        headerRight.style.visibility = 'visible';
+        appendMessage(text, 'user');
+        chatContext.push({ role: "user", content: text });
+        input.value = ""; toggleButtons();
+
+        const thinkingId = 'think-' + Date.now();
+        const thinkDiv = document.createElement('div');
+        thinkDiv.className = 'msg-container';
+        thinkDiv.id = thinkingId;
+        thinkDiv.innerHTML = `<div class="msg ai"><div class="typing"><div class="dot"></div></div></div>`;
+        flow.appendChild(thinkDiv);
+        flow.scrollTop = flow.scrollHeight;
+
+        try {
+            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: "llama-3.3-70b-versatile",
+                    messages: [
+                        { role: "system", content: "You are obSERV AI. Always respond in English unless specifically asked to use another language. Formatting: START every response with a concise H2 title representing the main point. NO bolding in middle of sentences. Use multiple paragraphs and space them out well. Place emojis naturally." },
+                        ...chatContext
+                    ]
+                })
+            });
+            const data = await res.json();
+            const aiMsg = data.choices[0].message.content;
+            document.getElementById(thinkingId).remove();
+            appendMessage(aiMsg, 'ai');
+            chatContext.push({ role: "assistant", content: aiMsg });
+        } catch (e) { console.error(e); }
+    }
+
+    function appendMessage(txt, type) {
+        const container = document.createElement('div');
+        container.className = 'msg-container';
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerHTML = type === 'ai' ? marked.parse(txt) : `<p>${txt}</p>`;
+        container.appendChild(div);
+        flow.appendChild(container);
+        flow.scrollTop = flow.scrollHeight;
+    }
+
+    function saveAndNewChat() {
+        if(chatContext.length > 0) {
+            let history = JSON.parse(localStorage.getItem('obSERV_History_V3') || '[]');
+            const chatData = { title: currentChatTitle, context: chatContext };
+            const existingIdx = history.findIndex(h => h.title === currentChatTitle);
+            if(existingIdx > -1) history[existingIdx] = chatData;
+            else history.unshift(chatData);
+            localStorage.setItem('obSERV_History_V3', JSON.stringify(history.slice(0, 15)));
+        }
+        resetUI();
+    }
+
+    function resetUI() {
+        chatContext = [];
+        currentChatTitle = "";
+        brandTitle.innerText = "obSERV";
+        profileIcon.style.display = 'flex';
+        flow.innerHTML = "";
+        flow.style.display = 'none';
+        home.style.display = 'flex';
+        headerRight.style.visibility = 'visible';
+        loadHistory();
+    }
+
+    function loadHistory() {
+        let history = JSON.parse(localStorage.getItem('obSERV_History_V3') || '[]');
+        historyList.innerHTML = history.map((item, idx) => 
+            `<div class="history-item" onclick="resumeChat(${idx})">${item.title}</div>`
+        ).join('');
+    }
+
+    function resumeChat(index) {
+        let history = JSON.parse(localStorage.getItem('obSERV_History_V3') || '[]');
+        const chat = history[index];
+        if(!chat) return;
+
+        chatContext = chat.context;
+        currentChatTitle = chat.title;
+        brandTitle.innerText = chat.title;
+        profileIcon.style.display = 'none';
+        
+        home.style.display = 'none'; flow.style.display = 'flex';
+        headerRight.style.visibility = 'visible';
+        flow.innerHTML = "";
+        
+        chatContext.forEach(msg => appendMessage(msg.content, msg.role === 'user' ? 'user' : 'ai'));
+        toggleMenu();
+    }
+
+    function uploadFile() { document.getElementById('fileInput').click(); }
+    function shareApp() { alert("Sharing obSERV chat..."); }
+    function startMic() { alert("Mic activated..."); }
+    function startVoice() { alert("Voice mode on..."); }
+
+    function toggleMenu() { 
+        document.getElementById('sidebar').classList.toggle('active'); 
+        document.getElementById('overlay').style.display = document.getElementById('sidebar').classList.contains('active') ? 'block' : 'none'; 
+    }
+
+    window.onload = loadHistory;
+</script>
+</body>
+</html>
